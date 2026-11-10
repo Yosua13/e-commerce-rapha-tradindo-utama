@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { 
   FileText, 
   CheckCircle, 
@@ -10,8 +10,9 @@ import {
   ShieldAlert,
   Send
 } from 'lucide-react';
-import { Order, OrderStatus } from '../../types';
+import { Order } from '../../types';
 import { formatRupiah } from '../../utils/ecommerceRules';
+import { filterAdminOrders } from '../../utils/adminAndProfileOps';
 
 interface OrdersManagerViewProps {
   orders: Order[];
@@ -36,20 +37,10 @@ export const OrdersManagerView: React.FC<OrdersManagerViewProps> = ({
   const [trackingModalOrder, setTrackingModalOrder] = useState<Order | null>(null);
   const [trackingInput, setTrackingInput] = useState('');
 
-  const filteredOrders = orders.filter((o) => {
-    const matchesSearch = 
-      o.orderNumber.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      o.customerName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      (o.companyName && o.companyName.toLowerCase().includes(searchTerm.toLowerCase()));
-
-    if (!matchesSearch) return false;
-
-    if (statusFilter === 'AWAITING_APPROVAL') return o.orderStatus === 'AWAITING_APPROVAL';
-    if (statusFilter === 'PROCESSING') return o.orderStatus === 'PROCESSING';
-    if (statusFilter === 'SHIPPED_CARGO') return o.orderStatus === 'SHIPPED_CARGO';
-
-    return true;
-  });
+  const filteredOrders = useMemo(
+    () => filterAdminOrders(orders, statusFilter, searchTerm),
+    [orders, statusFilter, searchTerm]
+  );
 
   const handleOpenTrackingModal = (order: Order) => {
     setTrackingModalOrder(order);

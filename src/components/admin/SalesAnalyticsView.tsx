@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { 
   TrendingUp, 
   BarChart3, 
@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { Order, Product } from '../../types';
 import { formatRupiah } from '../../utils/ecommerceRules';
+import { calculateSalesAnalytics } from '../../utils/adminAndProfileOps';
 
 interface SalesAnalyticsViewProps {
   orders: Order[];
@@ -21,15 +22,14 @@ interface SalesAnalyticsViewProps {
 export const SalesAnalyticsView: React.FC<SalesAnalyticsViewProps> = ({ orders, products }) => {
   const [period, setPeriod] = useState<'WEEK' | 'MONTH' | 'QUARTER'>('MONTH');
 
-  // Compute key analytics
-  const totalRevenue = orders.reduce((sum, o) => sum + o.grandTotal, 0);
-  const totalOrdersCount = orders.length;
-  const averageOrderValue = totalOrdersCount > 0 ? Math.round(totalRevenue / totalOrdersCount) : 0;
-  
-  const totalCargoWeightKg = orders.reduce((sum, o) => sum + o.totalWeightKg, 0);
-  const b2bOrders = orders.filter((o) => o.userRole === 'BUSINESS_CUSTOMER');
-  const b2bRevenue = b2bOrders.reduce((sum, o) => sum + o.grandTotal, 0);
-  const b2bRatioPercent = totalRevenue > 0 ? Math.round((b2bRevenue / totalRevenue) * 100) : 0;
+  // Single-pass memoized analytics computation
+  const {
+    totalRevenue,
+    averageOrderValue,
+    totalCargoWeightKg,
+    b2bRatioPercent,
+    topProducts,
+  } = useMemo(() => calculateSalesAnalytics(orders, products, 5), [orders, products]);
 
   // Chart trend simulation based on real orders
   const dailyTrends = [
@@ -43,11 +43,6 @@ export const SalesAnalyticsView: React.FC<SalesAnalyticsViewProps> = ({ orders, 
   ];
 
   const maxSale = Math.max(...dailyTrends.map((d) => d.sales));
-
-  // Top SKUs sorted by sales
-  const topProducts = [...products]
-    .sort((a, b) => (b.totalSold * (b.price || 1000000)) - (a.totalSold * (a.price || 1000000)))
-    .slice(0, 5);
 
   // Category sales share
   const categoriesShare = [

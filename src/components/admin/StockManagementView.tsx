@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { 
   Boxes, 
   AlertTriangle, 
@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { Product, StockLog, StockReason } from '../../types';
 import { formatRupiah, getStockStatus } from '../../utils/ecommerceRules';
+import { calculateInventorySummary, filterInventoryProducts } from '../../utils/adminAndProfileOps';
 
 interface StockManagementViewProps {
   products: Product[];
@@ -36,31 +37,20 @@ export const StockManagementView: React.FC<StockManagementViewProps> = ({
   const [modalNotes, setModalNotes] = useState('');
   const [activeSubTab, setActiveSubTab] = useState<'INVENTORY' | 'AUDIT_LOGS'>('INVENTORY');
 
-  // KPI Calculations
-  const totalSKUs = products.length;
-  const outOfStockCount = products.filter((p) => p.stock <= 0).length;
-  const lowStockCount = products.filter((p) => p.stock > 0 && p.stock <= p.minStockAlert).length;
-  const healthyCount = products.filter((p) => p.stock > p.minStockAlert).length;
+  // Single-pass memoized KPI Calculations
+  const {
+    totalSKUs,
+    outOfStockCount,
+    lowStockCount,
+    healthyCount,
+    totalAssetValuation,
+  } = useMemo(() => calculateInventorySummary(products), [products]);
 
-  const totalAssetValuation = products.reduce((sum, p) => {
-    return sum + (p.is_price_visible ? p.price * p.stock : 10000000 * p.stock);
-  }, 0);
-
-  // Filtered products
-  const filteredProducts = products.filter((p) => {
-    const matchesSearch = 
-      p.sku.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      p.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      p.brand.toLowerCase().includes(searchTerm.toLowerCase());
-
-    if (!matchesSearch) return false;
-
-    if (statusFilter === 'OUT_OF_STOCK') return p.stock <= 0;
-    if (statusFilter === 'LOW_STOCK') return p.stock > 0 && p.stock <= p.minStockAlert;
-    if (statusFilter === 'HEALTHY') return p.stock > p.minStockAlert;
-
-    return true;
-  });
+  // Memoized filtered products
+  const filteredProducts = useMemo(
+    () => filterInventoryProducts(products, statusFilter, searchTerm),
+    [products, statusFilter, searchTerm]
+  );
 
   const handleOpenAdjustModal = (product: Product, defaultDelta: number = 5, reason: StockReason = 'RESTOCK') => {
     setSelectedProductForModal(product);

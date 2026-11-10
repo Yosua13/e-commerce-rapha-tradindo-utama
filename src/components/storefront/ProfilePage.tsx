@@ -36,6 +36,7 @@ import {
 } from 'lucide-react';
 import { User, Order, Product, ShippingAddress, UserRole } from '../../types';
 import { formatRupiah } from '../../utils/ecommerceRules';
+import { validateAddressInput, validatePasswordChange } from '../../utils/adminAndProfileOps';
 
 interface ProfilePageProps {
   currentUser: User;
@@ -208,16 +209,9 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
     e.preventDefault();
     setPasswordError(null);
 
-    if (!currentPassword) {
-      setPasswordError('Mohon masukkan password saat ini');
-      return;
-    }
-    if (newPassword.length < 8) {
-      setPasswordError('Password baru minimal 8 karakter');
-      return;
-    }
-    if (newPassword !== confirmPassword) {
-      setPasswordError('Konfirmasi password tidak cocok dengan password baru');
+    const validation = validatePasswordChange(currentPassword, newPassword, confirmPassword);
+    if (!validation.valid) {
+      setPasswordError(validation.error || 'Password tidak valid');
       return;
     }
 
@@ -230,8 +224,13 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
 
   // Add / Save Address
   const handleSaveAddress = () => {
-    if (!addrRecipient || !addrStreet || !addrCity) {
-      alert('Mohon lengkapi Nama Penerima, Alamat Jalan, dan Kota');
+    const addrCheck = validateAddressInput({
+      recipientName: addrRecipient,
+      streetAddress: addrStreet,
+      city: addrCity,
+    });
+    if (!addrCheck.valid) {
+      alert(addrCheck.error);
       return;
     }
 
