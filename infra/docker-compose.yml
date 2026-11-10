@@ -1,0 +1,66 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: rapha-postgres16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-rapha_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-rapha_secret_2026}
+      POSTGRES_DB: ${POSTGRES_DB:-rapha_ecommerce}
+    command:
+      - "postgres"
+      - "-c"
+      - "max_connections=25"
+      - "-c"
+      - "shared_buffers=64MB"
+      - "-c"
+      - "effective_cache_size=128MB"
+      - "-c"
+      - "work_mem=4MB"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    deploy:
+      resources:
+        limits:
+          memory: 200M
+
+  pgbouncer:
+    image: edoburu/pgbouncer:latest
+    container_name: rapha-pgbouncer
+    restart: unless-stopped
+    depends_on:
+      - postgres
+    ports:
+      - "6432:5432"
+    environment:
+      DATABASE_URL: "postgres://${POSTGRES_USER:-rapha_user}:${POSTGRES_PASSWORD:-rapha_secret_2026}@postgres:5432/${POSTGRES_DB:-rapha_ecommerce}"
+      POOL_MODE: transaction
+      MAX_CLIENT_CONN: 500
+      DEFAULT_POOL_SIZE: 15
+      MIN_POOL_SIZE: 2
+      RESERVE_POOL_SIZE: 3
+    deploy:
+      resources:
+        limits:
+          memory: 16M
+
+  redis:
+    image: redis:7-alpine
+    container_name: rapha-redis7
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    command: >
+      redis-server
+      --maxmemory 60mb
+      --maxmemory-policy allkeys-lru
+      --save ""
+      --appendonly no
+    deploy:
+      resources:
+        limits:
+          memory: 70M
+
+volumes:
+  pgdata:
+

@@ -1,0 +1,35 @@
+name: E-Commerce Rapha CI (TDD & Build)
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+
+jobs:
+  verify-and-test:
+    name: Typecheck, Backend & Frontend TDD, Build
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 26.13.0
+        uses: actions/setup-node@v4
+        with:
+          node-version: '26.13.0'
+          cache: 'npm'
+
+      - name: Install Dependencies
+        run: npm ci
+
+      - name: TypeScript Typecheck
+        run: npm run typecheck
+
+      - name: Run Backend & Frontend TDD Suite
+        run: npm test
+
+      - name: Build Production Bundle
+        run: npm run build
+
