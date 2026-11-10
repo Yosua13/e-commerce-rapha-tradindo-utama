@@ -8,6 +8,8 @@ import {
   validatePasswordChange,
   validateAddressInput,
   resolveProductDetailState,
+  calculateInventorySummary,
+  filterInventoryProducts,
 } from './adminAndProfileOps';
 import { INITIAL_CATEGORIES, INITIAL_ORDERS, INITIAL_PRODUCTS } from '../data/mockDatabase';
 
@@ -76,3 +78,21 @@ test('resolveProductDetailState resolves bundle pricing, weight, stock, and dedu
     assert.equal(resolved.weightKg, secondBundle.weightKg);
   }
 });
+
+test('calculateInventorySummary & filterInventoryProducts compute stock KPIs and filter SKUs in single pass', () => {
+  const kpi = calculateInventorySummary(INITIAL_PRODUCTS);
+  assert.equal(kpi.totalSKUs, INITIAL_PRODUCTS.length);
+  assert.equal(
+    kpi.outOfStockCount + kpi.lowStockCount + kpi.healthyCount,
+    INITIAL_PRODUCTS.length
+  );
+  assert.ok(kpi.totalAssetValuation > 0);
+
+  const outOfStockItems = filterInventoryProducts(INITIAL_PRODUCTS, 'OUT_OF_STOCK', '');
+  assert.equal(outOfStockItems.length, kpi.outOfStockCount);
+
+  const healthyItems = filterInventoryProducts(INITIAL_PRODUCTS, 'HEALTHY', '');
+  assert.equal(healthyItems.length, kpi.healthyCount);
+});
+
+

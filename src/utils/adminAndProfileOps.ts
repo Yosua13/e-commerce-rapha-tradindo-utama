@@ -291,3 +291,74 @@ export function resolveProductDetailState(
     stock: selectedBundle ? selectedBundle.stock : product.stock,
   };
 }
+
+export interface InventoryKpiSummary {
+  totalSKUs: number;
+  outOfStockCount: number;
+  lowStockCount: number;
+  healthyCount: number;
+  totalAssetValuation: number;
+}
+
+/**
+ * Single-pass O(N) inventory KPI computation for `StockManagementView` (replaces 4 separate array passes).
+ */
+export function calculateInventorySummary(
+  products: readonly Product[]
+): InventoryKpiSummary {
+  let outOfStockCount = 0;
+  let lowStockCount = 0;
+  let healthyCount = 0;
+  let totalAssetValuation = 0;
+
+  for (let i = 0; i < products.length; i++) {
+    const p = products[i];
+    if (p.stock <= 0) {
+      outOfStockCount++;
+    } else if (p.stock <= p.minStockAlert) {
+      lowStockCount++;
+    } else {
+      healthyCount++;
+    }
+    const unitVal = p.is_price_visible ? p.price : 10_000_000;
+    totalAssetValuation += unitVal * Math.max(0, p.stock);
+  }
+
+  return {
+    totalSKUs: products.length,
+    outOfStockCount,
+    lowStockCount,
+    healthyCount,
+    totalAssetValuation,
+  };
+}
+
+/**
+ * Fast single-pass inventory filter by stock status and search term (`StockManagementView`).
+ */
+export function filterInventoryProducts(
+  products: readonly Product[],
+  statusFilter: 'ALL' | 'HEALTHY' | 'LOW_STOCK' | 'OUT_OF_STOCK',
+  searchTerm: string = ''
+): Product[] {
+  const q = searchTerm.trim().toLowerCase();
+  const hasSearch = q.length > 0;
+
+  return products.filter((p) => {
+    if (statusFilter === 'OUT_OF_STOCK' && p.stock > 0) return false;
+    if (statusFilter === 'LOW_STOCK' && (p.stock <= 0 || p.stock > p.minStockAlert))
+      return false;
+    if (statusFilter === 'HEALTHY' && p.stock <= p.minStockAlert) return false;
+
+    if (hasSearch) {
+      const match =
+        p.sku.toLowerCase().includes(q) ||
+        p.name.toLowerCase().includes(q) ||
+        p.brand.toLowerCase().includes(q);
+      if (!match) return false;
+    }
+    return true;
+  });
+}
+
+
