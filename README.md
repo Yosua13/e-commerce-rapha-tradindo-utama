@@ -2,6 +2,8 @@
 
 Platform E-Commerce Katalog Teknikal & Instrumen Industri (Referensi **Monotaro.id**) dengan arsitektur **Modular Monolith Berkecepatan Tinggi & Hemat Memori (~570 MB Total Server RAM)**.
 
+> 📖 **Dokumentasi Lengkap**: Lihat juga [docs/PANDUAN_MENJALANKAN_DAN_HOSTING.md](docs/PANDUAN_MENJALANKAN_DAN_HOSTING.md) untuk panduan mendetail terkait cara menjalankan aplikasi, strategi hosting (1 VPS vs Cloud Terpisah), dan konfigurasi produksi.
+
 ---
 
 ## 1. Tumpukan Teknologi (Versi Terbaru)
@@ -15,68 +17,56 @@ Platform E-Commerce Katalog Teknikal & Instrumen Industri (Referensi **Monotaro.
 
 ---
 
-## 2. Struktur Direktori Hasil Refactor
+## 2. Cara Cepat Menjalankan Aplikasi (Lokal)
 
-```text
-├── .github/workflows/ci.yml        # GitHub Actions CI (Typecheck + TDD + Build di Node 26.13.0)
-├── docs/                           # Dokumen Arsitektur, PRD v2, dan Desain End-to-End v2
-├── infra/
-│   ├── docker-compose.yml          # PostgreSQL 16 + PgBouncer + Redis 7 (Tuned ~280 MB RAM)
-│   ├── ecosystem.config.cjs        # Konfigurasi PM2 Cluster 2 Workers (--max-old-space-size=80)
-│   └── nginx.conf                  # Reverse Proxy + Round-Robin Load Balancer
-├── src/
-│   ├── backend/                    # Fastify Modular Monolith Backend (/api/v1/*)
-│   │   ├── __tests__/              # TDD Unit & HTTP Integration Tests (Backend)
-│   │   ├── cache/redisCache.ts     # Redis Cache-Aside, Rate Limiter, Idempotency Lock
-│   │   ├── db/
-│   │   │   ├── schema.ts           # Skema Tabel PostgreSQL 16 + Drizzle ORM + GIN Index
-│   │   │   └── repository.ts       # Indexed O(1) Transactional Repository
-│   │   ├── modules/
-│   │   │   ├── catalog/            # Modul 1: Katalog 600+ SKU, Pohon Kategori & Dual Pricing
-│   │   │   ├── auth/               # Modul 2: Auth, 6-Role RBAC & Migrasi Keranjang Redis
-│   │   │   ├── orders/             # Modul 3: Keranjang Guest Redis, Immutable Address & Invoice
-│   │   │   ├── payments/           # Modul 4: Rule Rp 10 Juta & Redis 10s Idempotency Lock
-│   │   │   ├── shipping/           # Modul 5: Kalkulasi Kargo Berat & Cache Wilayah Indonesia
-│   │   │   └── admin/              # Modul 6: CRUD SKU, Bulk Import, Auto Cache Invalidation
-│   │   ├── app.ts                  # Fastify Instance & Route Wiring
-│   │   └── server.ts               # Entrypoint Server Backend (:4001)
-│   ├── components/
-│   │   ├── admin/                  # Modul UI Dashboard Admin (Lazy-loaded chunk)
-│   │   └── storefront/             # Modul UI Katalog, Detail, Checkout, Auth Gate & Invoice
-│   ├── services/
-│   │   ├── apiClient.ts            # L1 Client Memory Cache, Checkout Auth Gate & API Fetcher
-│   │   └── apiClient.test.ts       # TDD Suite API Client & Cache
-│   ├── types/index.ts              # Definisi Tipe Domain Terpusat
-│   └── utils/
-│       ├── catalogFilter.ts        # Single-Pass O(N) Filter, Sort, Pagination & Cart Reducers
-│       ├── catalogFilter.test.ts   # TDD Suite Filter Katalog & Operasi Keranjang
-│       ├── ecommerceRules.ts       # Aturan Bisnis Inti (Kargo, PPN 11%, B2B 8%, Rule 10 Jt, RBAC)
-│       └── ecommerceRules.test.ts  # TDD Suite Aturan Bisnis Inti
+Pastikan menggunakan **Node.js `v26.13.0`**:
+```powershell
+# PowerShell (Tanpa perlu UAC Administrator):
+$env:PATH = "C:\ProgramData\nvm\v26.13.0;$env:PATH"
 ```
-
----
-
-## 3. Menjalankan Aplikasi & Pengujian TDD
 
 ```bash
 # 1. Install dependencies
 npm install
 
-# 2. Jalankan pemeriksaan tipe TypeScript 7
+# 2. Jalankan Backend Fastify API di Port 4001 (Terminal 1)
+npm run dev:api
+
+# 3. Jalankan Frontend Vite + React di Port 3000 (Terminal 2)
+npm run dev
+```
+- **Frontend UI**: `http://localhost:3000`
+- **Backend Health & Memory Check**: `http://localhost:4001/api/v1/health`
+
+---
+
+## 3. Perintah Pengujian TDD & Build Produksi
+
+```bash
+# Jalankan pemeriksaan tipe TypeScript 7
 npm run typecheck
 
-# 3. Jalankan seluruh pengujian TDD (Backend + Frontend)
+# Jalankan seluruh 38 pengujian TDD (Backend + Frontend)
 npm test
 
-# 4. Jalankan pengujian terpisah
+# Jalankan pengujian spesifik
 npm run test:backend
 npm run test:frontend
 
-# 5. Jalankan Frontend Dev Server (Port 3000) & Backend Fastify API (Port 4001)
-npm run dev
-npm run dev:api
-
-# 6. Build produksi (Code-Split dengan Vite 8 Rolldown)
+# Build produksi (Code-Split ke folder dist/)
 npm run build
 ```
 
+---
+
+## 4. Panduan Hosting & Konfigurasi Server
+
+### Apakah Backend dan Frontend Harus Dipisah Saat Hosting?
+- **Tidak Harus Dipisah (Rekomendasi Utama — 1 Cloud VPS ~570 MB RAM)**: Sesuai `docs/arsitektur.md`, Nginx, Frontend, 2 Worker Fastify, Redis 7, PgBouncer, dan PostgreSQL 16 dapat berjalan bersama dalam **1 Unit Cloud VPS (2 vCPU, 2–4 GB RAM)** dengan latensi internal `< 0.5 ms` dan bebas masalah CORS.
+- **Bisa Dipisah (Opsional)**: Frontend (`dist/`) dapat di-deploy ke **Vercel / Cloudflare Pages**, sementara Backend Fastify + Redis + PostgreSQL dijalankan di **VPS / Railway**.
+
+### Ringkasan File Konfigurasi Produksi
+1. **`.env`** (salin dari `.env.example`): Mengatur `API_PORT`, `COOKIE_SECRET`, `DATABASE_URL` (PgBouncer `:6432`), `REDIS_URL` (`:6379`), dan `SALES_WHATSAPP_PHONE`.
+2. **`infra/docker-compose.yml`**: Menjalankan PostgreSQL 16 + PgBouncer + Redis 7 dengan pembatas RAM ketat (`docker compose -f infra/docker-compose.yml up -d`).
+3. **`infra/ecosystem.config.cjs`**: Menjalankan 2 worker Fastify di port `4001` & `4002` menggunakan PM2 (`pm2 start infra/ecosystem.config.cjs`).
+4. **`infra/nginx.conf`**: Konfigurasi Nginx Reverse Proxy & Load Balancer.
