@@ -1,11 +1,42 @@
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import path from 'path';
-import { defineConfig } from 'vite';
+import { defineConfig, type Plugin } from 'vite';
+import unifiedApiHandler from './api/index';
+
+/**
+ * Vite Unified Full-Stack Plugin:
+ * Mounts the Fastify Modular Monolith (`/api/v1/*`) directly inside Vite's Dev & Preview Server
+ * so `npm run dev` and `npm run preview` run BOTH Frontend and Backend in a single command!
+ */
+function fastifySingleCommandPlugin(): Plugin {
+  const attachApiMiddleware = (middlewares: any) => {
+    middlewares.use(async (req: any, res: any, next: any) => {
+      if (!req.url || !req.url.startsWith('/api/')) {
+        return next();
+      }
+      try {
+        await unifiedApiHandler(req, res);
+      } catch (err) {
+        next(err);
+      }
+    });
+  };
+
+  return {
+    name: 'rapha-fastify-single-command',
+    configureServer(server) {
+      attachApiMiddleware(server.middlewares);
+    },
+    configurePreviewServer(server) {
+      attachApiMiddleware(server.middlewares);
+    },
+  };
+}
 
 export default defineConfig(() => {
   return {
-    plugins: [react(), tailwindcss()],
+    plugins: [react(), tailwindcss(), fastifySingleCommandPlugin()],
     resolve: {
       alias: {
         '@': path.resolve(import.meta.dirname, '.'),
@@ -33,12 +64,6 @@ export default defineConfig(() => {
     server: {
       hmr: process.env.DISABLE_HMR !== 'true',
       watch: process.env.DISABLE_HMR === 'true' ? null : {},
-      proxy: {
-        '/api': {
-          target: process.env.API_URL || 'http://127.0.0.1:4001',
-          changeOrigin: true,
-        },
-      },
     },
   };
 });

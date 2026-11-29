@@ -34,22 +34,27 @@ npm install
 cp .env.example .env
 ```
 
-### Langkah 2: Menjalankan Server Backend & Frontend
-Buka **2 terminal** terpisah:
+### Langkah 2: Menjalankan Server Backend & Frontend (Cukup 1 Command!)
+Untuk kemudahan demo/prototipe, **Vite 8** telah diintegrasikan langsung dengan **Fastify Modular Monolith** melalui plugin internal di `vite.config.ts` dan `api/index.ts`. Anda **tidak perlu membuka 2 terminal**:
 
-1. **Terminal 1 — Menjalankan Backend Fastify Modular Monolith (Port `4001`)**:
-   ```bash
-   npm run dev:api
-   ```
-   - Server API berjalan di: `http://localhost:4001`
-   - Cek status kesehatan server, konsumsi RAM, dan statistik Redis di: `http://localhost:4001/api/v1/health`
-
-2. **Terminal 2 — Menjalankan Frontend React 19 + Vite 8 (Port `3000`)**:
+1. **Mode Development (1 Command untuk Frontend + Backend di Port `3000`)**:
    ```bash
    npm run dev
    ```
-   - Buka aplikasi di browser: `http://localhost:3000`
-   - Vite secara otomatis meneruskan (*proxy*) seluruh panggilan `/api/v1/*` dari port `3000` ke backend Fastify di `http://127.0.0.1:4001`.
+   - **Frontend UI**: `http://localhost:3000`
+   - **Backend Fastify API (`/api/v1/*`)**: `http://localhost:3000/api/v1/health`, `http://localhost:3000/api/v1/products`, `http://localhost:3000/api/v1/categories`, dll.
+
+2. **Mode Production Preview (1 Command untuk Build Statis `dist/` + Backend Fastify di Port `3000`)**:
+   ```bash
+   npm run build
+   npm start
+   ```
+   - `npm start` menjalankan `src/backend/server.ts` yang secara otomatis menyajikan halaman Frontend dari `dist/` sekaligus seluruh endpoint `/api/v1/*` dalam satu proses Node.js!
+
+3. **Deploy Prototipe ke Vercel (1 Project Vercel untuk Frontend + Backend Sekaligus)**:
+   Repositori ini telah dilengkapi dengan **`vercel.json`** dan **`api/index.ts`**:
+   - Saat Anda mengimpor repositori GitHub ini ke **Vercel**, Anda cukup melakukan deploy sebagai **1 project Vercel biasa** (tanpa perlu memisah project Frontend dan Backend).
+   - Vercel otomatis menjalankan `npm run build` untuk menyusun UI React ke `dist/`, dan secara otomatis menjadikan `api/index.ts` sebagai *Serverless Function* yang melayani seluruh rute `/api/v1/*` menggunakan *In-Memory Redis & Seeded Repository*.
 
 ---
 

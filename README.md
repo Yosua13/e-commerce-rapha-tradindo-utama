@@ -17,11 +17,12 @@ Platform E-Commerce Katalog Teknikal & Instrumen Industri (Referensi **Monotaro.
 
 ---
 
-## 2. Cara Cepat Menjalankan Aplikasi (Lokal)
+## 2. Cara Cepat Menjalankan Aplikasi (Cukup 1 Command!)
 
-Pastikan menggunakan **Node.js `v26.13.0`**:
+Aplikasi telah dikonfigurasi agar **Frontend (React 19 + Vite 8)** dan **Backend (Fastify Modular Monolith `/api/v1/*`)** dapat berjalan bersamaan hanya dengan **1 perintah di 1 terminal**:
+
 ```powershell
-# PowerShell (Tanpa perlu UAC Administrator):
+# PowerShell (Mengaktifkan Node 26.13.0 tanpa UAC Admin):
 $env:PATH = "C:\ProgramData\nvm\v26.13.0;$env:PATH"
 ```
 
@@ -29,14 +30,12 @@ $env:PATH = "C:\ProgramData\nvm\v26.13.0;$env:PATH"
 # 1. Install dependencies
 npm install
 
-# 2. Jalankan Backend Fastify API di Port 4001 (Terminal 1)
-npm run dev:api
-
-# 3. Jalankan Frontend Vite + React di Port 3000 (Terminal 2)
+# 2. Jalankan Frontend + Backend API sekaligus dalam 1 command (Port 3000)
 npm run dev
 ```
 - **Frontend UI**: `http://localhost:3000`
-- **Backend Health & Memory Check**: `http://localhost:4001/api/v1/health`
+- **Backend Fastify API (Terintegrasi di port yang sama)**: `http://localhost:3000/api/v1/health`, `http://localhost:3000/api/v1/products`, dll.
+- **Mode Produksi 1 Command**: `npm run build && npm start` (Menjalankan Fastify yang sekaligus menyajikan folder statis `dist/` dan `/api/v1/*` pada Port `3000`).
 
 ---
 

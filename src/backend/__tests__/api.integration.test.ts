@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { buildApp } from '../app';
 import { DatabaseRepository } from '../db/repository';
 import { RedisCacheEngine } from '../cache/redisCache';
+import { getUnifiedFastifyApp } from '../../../api/index';
 
 test('Fastify Modular Monolith HTTP API End-to-End Integration Suite (/api/v1/*)', async () => {
   const repo = new DatabaseRepository();
@@ -185,4 +186,15 @@ test('Fastify Modular Monolith HTTP API End-to-End Integration Suite (/api/v1/*)
     await app.close();
   }
 });
+
+test('Unified Single-Command & Vercel Serverless Handler (api/index.ts) serves /api/v1/* endpoints', async () => {
+  const unifiedApp = await getUnifiedFastifyApp();
+  const res = await unifiedApp.inject({
+    method: 'GET',
+    url: '/api/v1/health',
+  });
+  assert.equal(res.statusCode, 200);
+  assert.equal(res.json().status, 'ok');
+});
+
 
