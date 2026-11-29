@@ -2,28 +2,34 @@ import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import path from 'path';
 import { defineConfig, type Plugin } from 'vite';
+import unifiedApiHandler from './api/index';
 
 /**
  * Vite Unified Full-Stack Plugin:
- * Lazily mounts the Fastify Modular Monolith (`/api/v1/*`) inside Vite's Dev Server
- * so `npm run dev` runs BOTH Frontend and Backend in a single command,
- * while keeping `npm run build` ultra-fast (~300ms) with zero config bundling overhead!
+ * Mounts the Fastify Modular Monolith (`/api/v1/*`) directly inside Vite's Dev & Preview Server
+ * so `npm run dev` and `npm run preview` run BOTH Frontend and Backend in a single command!
  */
 function fastifySingleCommandPlugin(): Plugin {
+  const attachApiMiddleware = (middlewares: any) => {
+    middlewares.use(async (req: any, res: any, next: any) => {
+      if (!req.url || !req.url.startsWith('/api/')) {
+        return next();
+      }
+      try {
+        await unifiedApiHandler(req, res);
+      } catch (err) {
+        next(err);
+      }
+    });
+  };
+
   return {
     name: 'rapha-fastify-single-command',
     configureServer(server) {
-      server.middlewares.use(async (req, res, next) => {
-        if (!req.url || !req.url.startsWith('/api/')) {
-          return next();
-        }
-        try {
-          const mod = await server.ssrLoadModule('/api/index.ts');
-          await mod.default(req, res);
-        } catch (err) {
-          next(err);
-        }
-      });
+      attachApiMiddleware(server.middlewares);
+    },
+    configurePreviewServer(server) {
+      attachApiMiddleware(server.middlewares);
     },
   };
 }
