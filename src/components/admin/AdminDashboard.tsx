@@ -7,7 +7,7 @@ import {
   Users, 
   Store, 
   ShieldAlert, 
-  Bell
+  RotateCcw
 } from 'lucide-react';
 import { Product, StockLog, Order, User, StockReason, UserRole } from '../../types';
 import { StockManagementView } from './StockManagementView';
@@ -32,6 +32,7 @@ interface AdminDashboardProps {
   onUpdateUserRole: (userId: string, newRole: UserRole) => void;
   onViewInvoice: (order: Order) => void;
   onOpenProductForm?: (product: Product | null, mode: 'ADD' | 'EDIT' | 'STOCK_AUDIT') => void;
+  onResetPrototypeData?: () => void;
 }
 
 export type AdminTab = 'STOCK' | 'ANALYTICS' | 'ORDERS' | 'CATALOG' | 'CUSTOMERS';
@@ -52,6 +53,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   onUpdateUserRole,
   onViewInvoice,
   onOpenProductForm,
+  onResetPrototypeData,
 }) => {
   const [activeTab, setActiveTab] = useState<AdminTab>('STOCK');
 
@@ -105,6 +107,17 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               >
                 <Boxes className="w-3.5 h-3.5 text-red-400" />
                 <span>{lowStockCount} Stok Menipis</span>
+              </button>
+            )}
+
+            {onResetPrototypeData && (
+              <button
+                onClick={onResetPrototypeData}
+                className="flex items-center gap-1.5 px-2.5 py-1.5 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 rounded text-xs font-medium transition-colors cursor-pointer"
+                title="Kembalikan data produk, stok, dan pesanan ke data awal demo"
+              >
+                <RotateCcw className="w-3.5 h-3.5 text-slate-300" />
+                <span className="hidden sm:inline">Reset Data Demo</span>
               </button>
             )}
 

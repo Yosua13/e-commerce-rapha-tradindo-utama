@@ -2,7 +2,7 @@
   "name": "e-commerce-rapha",
   "private": true,
   "version": "2.0.0",
-  "description": "E-Commerce B2B & B2C PT Rapha Tradindo Utama — High-Speed Low-Memory Modular Monolith (Fastify 5 + Redis Cache-Aside + PostgreSQL 16 Drizzle ORM + React 19 + Vite 8 + Node 26.13.0)",
+  "description": "E-Commerce B2B & B2C PT Rapha Tradindo Utama — Prototype UI, Flow & Data Management (React 19 + Vite 8 + In-Memory Modular API)",
   "type": "module",
   "engines": {
     "node": ">=20.0.0"
@@ -10,8 +10,6 @@
   "scripts": {
     "dev": "vite --port=3000 --host=0.0.0.0",
     "start": "node --max-old-space-size=128 --import tsx src/backend/server.ts",
-    "dev:api": "tsx watch src/backend/server.ts",
-    "start:api": "node --max-old-space-size=80 --import tsx src/backend/server.ts",
     "build": "vite build",
     "preview": "vite preview --port=3000 --host=0.0.0.0",
     "typecheck": "tsc --noEmit",
@@ -24,7 +22,6 @@
   "dependencies": {
     "@fastify/cookie": "^11.1.5",
     "@fastify/cors": "^11.4.1",
-    "drizzle-orm": "^0.45.4",
     "fastify": "^5.12.8",
     "lucide-react": "^1.71.0",
     "react": "^19.3.1",

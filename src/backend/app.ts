@@ -3,7 +3,6 @@ import cors from '@fastify/cors';
 import cookie from '@fastify/cookie';
 import { redisCache, RedisCacheEngine } from './cache/redisCache';
 import { dbRepo, DatabaseRepository } from './db/repository';
-import { PGBOUNCER_POOL_CONFIG } from './db/schema';
 import { CatalogService } from './modules/catalog/catalog.service';
 import { AuthService } from './modules/auth/auth.service';
 import { OrdersService } from './modules/orders/orders.service';
@@ -73,7 +72,7 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
         heapTotal: Number((mem.heapTotal / 1024 / 1024).toFixed(2)),
       },
       redisStats: cache.getStats(),
-      pgBouncerPool: PGBOUNCER_POOL_CONFIG,
+      mode: 'IN_MEMORY_PROTOTYPE',
       dbPhysicalQueriesExecuted: repo.getDbQueryCount(),
     };
   });

@@ -19,7 +19,7 @@ test('Fastify Modular Monolith HTTP API End-to-End Integration Suite (/api/v1/*)
     assert.equal(healthRes.statusCode, 200);
     const healthJson = healthRes.json();
     assert.equal(healthJson.status, 'ok');
-    assert.equal(healthJson.pgBouncerPool.maxPhysicalConnections, 15);
+    assert.equal(healthJson.mode, 'IN_MEMORY_PROTOTYPE');
 
     // 2. GET /api/v1/categories (MISS then HIT)
     const catRes1 = await app.inject({ method: 'GET', url: '/api/v1/categories' });

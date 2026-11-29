@@ -3,14 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { Suspense, lazy, useCallback, useMemo, useState } from 'react';
-import {
-  INITIAL_CATEGORIES,
-  INITIAL_ORDERS,
-  INITIAL_PRODUCTS,
-  INITIAL_STOCK_LOGS,
-  INITIAL_USERS,
-} from './data/mockDatabase';
+import React, { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react';
 import {
   CartItem,
   Order,
@@ -21,6 +14,11 @@ import {
   User,
   UserRole,
 } from './types';
+import {
+  loadPrototypeState,
+  resetPrototypeState,
+  savePrototypeSlice,
+} from './utils/prototypeStorage';
 import { lockShippingAddress, validateAndAdjustStock } from './utils/ecommerceRules';
 import {
   addOrIncrementCartItem,
@@ -94,12 +92,13 @@ export default function App() {
     | 'ADMIN_PRODUCT_FORM'
   >('STOREFRONT');
 
-  // Core Data State
-  const [products, setProducts] = useState<Product[]>(INITIAL_PRODUCTS);
-  const [categories] = useState(INITIAL_CATEGORIES);
-  const [orders, setOrders] = useState<Order[]>(INITIAL_ORDERS);
-  const [stockLogs, setStockLogs] = useState<StockLog[]>(INITIAL_STOCK_LOGS);
-  const [users, setUsers] = useState<User[]>(INITIAL_USERS);
+  // Core Prototype State (In-Memory + LocalStorage persistence for client review on Vercel)
+  const initialSnapshot = useMemo(() => loadPrototypeState(), []);
+  const [products, setProducts] = useState<Product[]>(initialSnapshot.products);
+  const [categories] = useState(initialSnapshot.categories);
+  const [orders, setOrders] = useState<Order[]>(initialSnapshot.orders);
+  const [stockLogs, setStockLogs] = useState<StockLog[]>(initialSnapshot.stockLogs);
+  const [users, setUsers] = useState<User[]>(initialSnapshot.users);
 
   // Admin Product Form State
   const [adminProductEditing, setAdminProductEditing] = useState<Product | null>(null);
@@ -122,14 +121,39 @@ export default function App() {
     [users, currentUserId]
   );
 
-  // Cart State (Backed by Redis for Guest, PostgreSQL for Logged-In User)
-  const [cartItems, setCartItems] = useState<CartItem[]>([
-    {
-      product: INITIAL_PRODUCTS[0],
-      quantity: 2,
-      selectedBundle: INITIAL_PRODUCTS[0].bundles?.[0],
-    },
-  ]);
+  // Cart State
+  const [cartItems, setCartItems] = useState<CartItem[]>(initialSnapshot.cartItems);
+
+  // Sync changes to LocalStorage so client data additions persist across refreshes
+  useEffect(() => {
+    savePrototypeSlice('products', products);
+  }, [products]);
+
+  useEffect(() => {
+    savePrototypeSlice('orders', orders);
+  }, [orders]);
+
+  useEffect(() => {
+    savePrototypeSlice('users', users);
+  }, [users]);
+
+  useEffect(() => {
+    savePrototypeSlice('stockLogs', stockLogs);
+  }, [stockLogs]);
+
+  useEffect(() => {
+    savePrototypeSlice('cartItems', cartItems);
+  }, [cartItems]);
+
+  const handleResetPrototypeData = useCallback(() => {
+    const clean = resetPrototypeState();
+    setProducts(clean.products);
+    setOrders(clean.orders);
+    setUsers(clean.users);
+    setStockLogs(clean.stockLogs);
+    setCartItems(clean.cartItems);
+    clientCache.clear();
+  }, []);
 
   // Catalog Filter & Sort State
   const [searchQuery, setSearchQuery] = useState('');
@@ -145,7 +169,7 @@ export default function App() {
 
   // Detail View & Modals
   const [selectedProductDetail, setSelectedProductDetail] = useState<Product | null>(
-    INITIAL_PRODUCTS[0]
+    initialSnapshot.products[0] || null
   );
   const [quickViewProduct, setQuickViewProduct] = useState<Product | null>(null);
   const [isCartOpen, setIsCartOpen] = useState(false);
@@ -509,6 +533,7 @@ export default function App() {
             onUpdateUserRole={handleUpdateUserRole}
             onViewInvoice={(ord) => setActiveInvoiceOrder(ord)}
             onOpenProductForm={handleOpenAdminProductForm}
+            onResetPrototypeData={handleResetPrototypeData}
           />
         ) : viewMode === 'CHECKOUT' ? (
           <>
